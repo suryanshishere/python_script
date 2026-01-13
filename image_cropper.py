@@ -11,11 +11,9 @@ TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ7XCJhZG1pbklkXCI6XCJjOD
 INPUT_CSV = "combo_images_202601131148.csv"
 OUTPUT_CSV = "combo_images_cropped_output.csv"
 
-TARGET_SIZE = 5250
-TOP_RATIO = 0.40
-BOTTOM_RATIO = 0.60
 COMPRESSION_QUALITY = 85
 
+TARGET_SIZE = 4000
 
 def fetch_image(url):
     try:
@@ -33,11 +31,17 @@ def crop_image(img, target_size):
     to_remove_width = width - target_size
     to_remove_height = height - target_size
     
-    left_crop = to_remove_width
-    right_crop = 0
+    left_crop = to_remove_width // 2
+    right_crop = to_remove_width - left_crop
     
-    top_crop = int(to_remove_height * TOP_RATIO)
+    top_crop = to_remove_height // 2
     bottom_crop = to_remove_height - top_crop
+    
+    print(f"  Pixel removal:")
+    print(f"    Left:   {left_crop} px ({left_crop/width*100:.1f}%)")
+    print(f"    Right:  {right_crop} px ({right_crop/width*100:.1f}%)")
+    print(f"    Top:    {top_crop} px ({top_crop/height*100:.1f}%)")
+    print(f"    Bottom: {bottom_crop} px ({bottom_crop/height*100:.1f}%)")
     
     cropped = img.crop((left_crop, top_crop, width - right_crop, height - bottom_crop))
     
@@ -89,7 +93,7 @@ def process_images():
     total = len(active_rows)
     print(f"Found {len(rows)} total images, {total} with status='active'")
     print(f"Target size: {TARGET_SIZE}x{TARGET_SIZE}")
-    print(f"Crop: Left=all, Top={TOP_RATIO*100:.0f}%, Bottom={BOTTOM_RATIO*100:.0f}%, Right=0")
+    print(f"Crop: Center crop (equal removal from all sides)")
     print("=" * 60)
     
     for idx, row in enumerate(active_rows, 1):

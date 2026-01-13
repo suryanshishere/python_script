@@ -4,7 +4,7 @@ from PIL import Image
 
 TEST_URL = "https://storage.googleapis.com/shelfex-cdn/automation-activation/16/comboImages/originalImage/2a1a98.png"
 
-TARGET_SIZE = 5250
+TARGET_SIZE = 4000
 
 def fetch_image(url):
     response = requests.get(url, timeout=30)
@@ -17,15 +17,15 @@ def crop_image(img, target_size):
     to_remove_width = width - target_size
     to_remove_height = height - target_size
     
-    left_crop = to_remove_width
-    right_crop = 0
+    left_crop = to_remove_width // 2
+    right_crop = to_remove_width - left_crop
     
-    top_crop = int(to_remove_height * 0.40)
+    top_crop = to_remove_height // 2
     bottom_crop = to_remove_height - top_crop
     
     print(f"\nPixel removal:")
-    print(f"  Left:   {left_crop} px")
-    print(f"  Right:  {right_crop} px")
+    print(f"  Left:   {left_crop} px ({left_crop/width*100:.1f}%)")
+    print(f"  Right:  {right_crop} px ({right_crop/width*100:.1f}%)")
     print(f"  Top:    {top_crop} px ({top_crop/height*100:.1f}%)")
     print(f"  Bottom: {bottom_crop} px ({bottom_crop/height*100:.1f}%)")
     
