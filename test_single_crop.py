@@ -4,7 +4,7 @@ from PIL import Image
 
 TEST_URL = "https://storage.googleapis.com/shelfex-cdn/automation-activation/16/comboImages/originalImage/2a1a98.png"
 
-TARGET_SIZE = 4674
+TARGET_SIZE = 5250
 
 def fetch_image(url):
     response = requests.get(url, timeout=30)

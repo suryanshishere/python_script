@@ -2,7 +2,7 @@ import csv
 
 ORIGINAL_CSV = "combo_images_202601131148.csv"
 CROPPED_CSV = "combo_images_cropped_output.csv"
-OUTPUT_CSV = "combo_images_updated.csv"
+OUTPUT_CSV = "combo_images.csv"
 
 with open(CROPPED_CSV, 'r', encoding='utf-8') as f:
     reader = csv.DictReader(f)
