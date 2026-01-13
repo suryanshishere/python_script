@@ -119,7 +119,7 @@ def process_images():
         print(f"  Uploading cropped image...")
         cropped_url = upload_image(cropped_buffer, cropped_filename)
         
-        compressed_buffer = compress_image(img, COMPRESSION_QUALITY)
+        compressed_buffer = compress_image(cropped_img, COMPRESSION_QUALITY)
         compressed_filename = f"compressed_{row_id}_{img_name.replace(' ', '_')}.jpg"
         
         print(f"  Uploading compressed image...")
