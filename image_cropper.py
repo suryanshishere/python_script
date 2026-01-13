@@ -11,7 +11,9 @@ TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ7XCJhZG1pbklkXCI6XCJjOD
 INPUT_CSV = "combo_images_202601131148.csv"
 OUTPUT_CSV = "combo_images_cropped_output.csv"
 
-CROP_PERCENT_FROM_TOP = 10
+TARGET_SIZE = 4674
+TOP_RATIO = 0.40
+BOTTOM_RATIO = 0.60
 COMPRESSION_QUALITY = 85
 
 
@@ -25,13 +27,19 @@ def fetch_image(url):
         return None
 
 
-def crop_from_top(img, percent):
+def crop_image(img, target_size):
     width, height = img.size
-    crop_pixels = int(height * (percent / 100))
-    new_height = height - crop_pixels
     
-    new_width = int(width * (new_height / height))
-    cropped = img.crop((0, crop_pixels, width, height))
+    to_remove_width = width - target_size
+    to_remove_height = height - target_size
+    
+    left_crop = to_remove_width
+    right_crop = 0
+    
+    top_crop = int(to_remove_height * TOP_RATIO)
+    bottom_crop = to_remove_height - top_crop
+    
+    cropped = img.crop((left_crop, top_crop, width - right_crop, height - bottom_crop))
     
     return cropped
 
@@ -76,10 +84,15 @@ def process_images():
         reader = csv.DictReader(f)
         rows = list(reader)
     
-    total = len(rows)
-    print(f"Processing {total} images...")
+    active_rows = [row for row in rows if row.get('status', '').lower() == 'active']
     
-    for idx, row in enumerate(rows, 1):
+    total = len(active_rows)
+    print(f"Found {len(rows)} total images, {total} with status='active'")
+    print(f"Target size: {TARGET_SIZE}x{TARGET_SIZE}")
+    print(f"Crop: Left=all, Top={TOP_RATIO*100:.0f}%, Bottom={BOTTOM_RATIO*100:.0f}%, Right=0")
+    print("=" * 60)
+    
+    for idx, row in enumerate(active_rows, 1):
         img_url = row['img_url']
         img_name = row['img_name']
         row_id = row['id']
@@ -97,7 +110,7 @@ def process_images():
         
         print(f"  Original size: {img.size}")
         
-        cropped_img = crop_from_top(img, CROP_PERCENT_FROM_TOP)
+        cropped_img = crop_image(img, TARGET_SIZE)
         print(f"  Cropped size: {cropped_img.size}")
         
         cropped_buffer = compress_image(cropped_img, COMPRESSION_QUALITY)
@@ -121,14 +134,14 @@ def process_images():
         print(f"  Cropped URL: {cropped_url}")
         print(f"  Compressed URL: {compressed_url}")
     
-    fieldnames = list(rows[0].keys()) + ['new_cropped_url', 'new_compressed_url']
+    fieldnames = list(active_rows[0].keys()) + ['new_cropped_url', 'new_compressed_url']
     
     with open(OUTPUT_CSV, 'w', encoding='utf-8', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(results)
     
-    print(f"\n{'='*50}")
+    print(f"\n{'='*60}")
     print(f"Processing complete! Results saved to: {OUTPUT_CSV}")
     print(f"Total processed: {total}")
     print(f"Successful: {sum(1 for r in results if r['new_cropped_url'] not in ['FETCH_ERROR', 'UPLOAD_ERROR'])}")

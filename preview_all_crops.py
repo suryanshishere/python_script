@@ -7,8 +7,9 @@ from PIL import Image
 INPUT_CSV = "combo_images_202601131148.csv"
 OUTPUT_FOLDER = "preview_crops"
 
-CROP_PERCENT_FROM_TOP = 10
-
+TARGET_SIZE = 4674
+TOP_RATIO = 0.40
+BOTTOM_RATIO = 0.60
 
 def fetch_image(url):
     try:
@@ -20,10 +21,20 @@ def fetch_image(url):
         return None
 
 
-def crop_from_top(img, percent):
+def crop_image(img, target_size):
     width, height = img.size
-    crop_pixels = int(height * (percent / 100))
-    cropped = img.crop((0, crop_pixels, width, height))
+    
+    to_remove_width = width - target_size
+    to_remove_height = height - target_size
+    
+    left_crop = to_remove_width
+    right_crop = 0
+    
+    top_crop = int(to_remove_height * TOP_RATIO)
+    bottom_crop = to_remove_height - top_crop
+    
+    cropped = img.crop((left_crop, top_crop, width - right_crop, height - bottom_crop))
+    
     return cropped
 
 
@@ -45,16 +56,19 @@ def main():
         reader = csv.DictReader(f)
         rows = list(reader)
     
-    total = len(rows)
-    print(f"Processing {total} images...")
+    active_rows = [row for row in rows if row.get('status', '').lower() == 'active']
+    
+    total = len(active_rows)
+    print(f"Found {len(rows)} total images, {total} with status='active'")
     print(f"Saving to: {OUTPUT_FOLDER}/")
-    print(f"Crop: {CROP_PERCENT_FROM_TOP}% from top")
+    print(f"Target size: {TARGET_SIZE}x{TARGET_SIZE}")
+    print(f"Crop: Left=all, Top={TOP_RATIO*100:.0f}%, Bottom={BOTTOM_RATIO*100:.0f}%, Right=0")
     print("=" * 60)
     
     success = 0
     failed = 0
     
-    for idx, row in enumerate(rows, 1):
+    for idx, row in enumerate(active_rows, 1):
         img_url = row['img_url']
         img_name = sanitize_filename(row['img_name'])
         row_id = row['id']
@@ -75,7 +89,7 @@ def main():
         original_path = os.path.join(original_folder, filename)
         img.save(original_path)
         
-        cropped = crop_from_top(img, CROP_PERCENT_FROM_TOP)
+        cropped = crop_image(img, TARGET_SIZE)
         cropped_path = os.path.join(cropped_folder, filename)
         cropped.save(cropped_path)
         
